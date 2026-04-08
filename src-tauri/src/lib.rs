@@ -3,7 +3,7 @@ mod db;
 use std::sync::Mutex;
 use tauri::{Manager, State};
 use rusqlite::Connection;
-use db::models::{Flashcard, NewFlashcard};
+use db::models::{Flashcard, NewFlashcard, AppSettings, GlobalStats};
 
 struct AppState {
     db_conn: Mutex<Connection>,
@@ -63,6 +63,28 @@ fn add_card(state: State<'_, AppState>, card: NewFlashcard) -> Result<i64, Strin
     db::add_card(&conn, card).map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn get_next_due_time(state: State<'_, AppState>, project: String) -> Result<Option<i64>, String> {
+    let conn = state.db_conn.lock().unwrap();
+    db::get_next_due_time(&conn, &project).map_err(|e| e.to_string())
+}
+#[tauri::command]
+fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, String> {
+    let conn = state.db_conn.lock().unwrap();
+    db::get_settings(&conn).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn update_settings(state: State<'_, AppState>, settings: AppSettings) -> Result<(), String> {
+    let conn = state.db_conn.lock().unwrap();
+    db::update_settings(&conn, settings).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_global_stats(state: State<'_, AppState>) -> Result<GlobalStats, String> {
+    let conn = state.db_conn.lock().unwrap();
+    db::get_global_stats(&conn).map_err(|e| e.to_string())
+}
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -96,7 +118,11 @@ pub fn run() {
             grade_card, 
             update_card,
             delete_card,
-            add_card
+            add_card,
+            get_settings,
+            update_settings,
+            get_global_stats,
+            get_next_due_time
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

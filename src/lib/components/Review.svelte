@@ -10,14 +10,44 @@
   let currentIndex = 0;
   let showAnswer = false;
   let errorMsg = '';
+  let nextDueTime = null;
+  let isForceReview = false;
 
   onMount(async () => {
     try {
       dueCards = await invoke('get_due_cards', { project });
+      if (dueCards.length === 0) {
+        nextDueTime = await invoke('get_next_due_time', { project });
+      }
     } catch (e) {
       errorMsg = e.toString();
     }
   });
+
+  function formatTime(unixTime) {
+    if (!unixTime) return "the future (no cards scheduled)";
+    const date = new Date(unixTime * 1000);
+    const now = new Date();
+    const diffDays = Math.round((date - now) / (1000 * 60 * 60 * 24));
+    if (diffDays === 0) return `today at ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+    if (diffDays === 1) return `tomorrow at ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+    return date.toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit'});
+  }
+
+  async function forceReview() {
+    try {
+      const allCards = await invoke('get_cards_for_project', { project });
+      if (allCards.length > 0) {
+        dueCards = allCards;
+        currentIndex = 0;
+        isForceReview = true;
+      } else {
+        errorMsg = "There are no flashcards in this deck to force review!";
+      }
+    } catch (e) {
+      errorMsg = e.toString();
+    }
+  }
 
   $: currentCard = dueCards[currentIndex];
 
@@ -78,8 +108,8 @@
   <div class="header">
     <button class="back-btn" on:click={goHome}>&larr; Back</button>
     <div class="title-group">
-      <h3>{project}</h3>
-      <div class="stats">Due: {dueCards.length - currentIndex > 0 ? dueCards.length - currentIndex : 0}</div>
+      <h3>{project} {isForceReview ? '(Force Review)' : ''}</h3>
+      <div class="stats">Remaining: {dueCards.length - currentIndex > 0 ? dueCards.length - currentIndex : 0}</div>
     </div>
   </div>
 
@@ -109,10 +139,16 @@
       </div>
     </div>
   {:else}
-    <div class="empty-state">
+    <div class="empty-state in-anim">
       <h2>You're all caught up!</h2>
       <p>Amazing job. No more cards due right now.</p>
-      <button class="primary-btn" on:click={goHome}>Return Home</button>
+      {#if nextDueTime}
+        <p class="next-due">Next card drops <span class="time-highlight">{formatTime(nextDueTime)}</span>.</p>
+      {/if}
+      <div class="action-buttons">
+         <button class="primary-btn" on:click={goHome}>Return Home</button>
+         <button class="ghost-btn" on:click={forceReview}>Force Review (Ignore Times)</button>
+      </div>
     </div>
   {/if}
 </div>
@@ -212,8 +248,16 @@
   kbd { background-color: rgba(255,255,255,0.05); padding: 0.3rem 0.6rem; border-radius: 6px; border-bottom: 2px solid rgba(0,0,0,0.3); font-family: inherit; font-size: 0.9rem;}
   .empty-state { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
   .empty-state h2 { font-size: 2.2rem; font-weight: 700; margin-bottom: 0.5rem; }
-  .primary-btn { margin-top: 1.5rem; background: var(--text-gradient); color: white; border: none; border-radius: 12px; padding: 0.8rem 1.8rem; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2); }
+  .next-due { margin-top: 0.2rem; font-size: 1.1rem; color: #aaa; }
+  .time-highlight { color: #818cf8; font-weight: 600; }
+  
+  .action-buttons { display: flex; gap: 1rem; margin-top: 1.5rem; }
+  
+  .primary-btn { background: var(--text-gradient); color: white; border: none; border-radius: 12px; padding: 0.8rem 1.8rem; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2); }
   .primary-btn:hover { background: var(--btn-hover); transform: translateY(-3px); box-shadow: 0 15px 30px rgba(99, 102, 241, 0.3); }
+
+  .ghost-btn { background: rgba(255,255,255,0.03); color: var(--text-dim); border: 1px solid var(--card-border); border-radius: 12px; padding: 0.8rem 1.8rem; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1); }
+  .ghost-btn:hover { background: rgba(255,255,255,0.08); color: white; transform: translateY(-3px); }
   .error { color: #ff6b6b; background: rgba(255,107,107,0.1); padding: 1rem; border-radius: 12px; border: 1px solid rgba(255,107,107,0.3); }
   .in-anim { animation: fadeIn 0.4s cubic-bezier(0.165, 0.84, 0.44, 1) forwards; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }

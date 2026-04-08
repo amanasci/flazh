@@ -3,6 +3,8 @@
   import Review from '$lib/components/Review.svelte';
   import AddCard from '$lib/components/AddCard.svelte';
   import AdminPanel from '$lib/components/AdminPanel.svelte';
+  import Stats from '$lib/components/Stats.svelte';
+  import Settings from '$lib/components/Settings.svelte';
 
   let activeView = 'dashboard';
   let selectedProject = '';
@@ -24,6 +26,14 @@
   function goAddCard() {
     activeView = 'addCard';
   }
+
+  function goStats() {
+    activeView = 'stats';
+  }
+
+  function goSettings() {
+    activeView = 'settings';
+  }
 </script>
 
 <div class="app-layout">
@@ -31,7 +41,9 @@
     <h1 class="logo">Flazh.</h1>
     <div class="nav-links">
       <button class:active={activeView === 'dashboard'} on:click={goHome}>Projects</button>
+      <button class:active={activeView === 'stats'} on:click={goStats}>📈 Stats</button>
       <button class:active={activeView === 'addCard'} on:click={goAddCard}>+ Add Card</button>
+      <button class:active={activeView === 'settings'} on:click={goSettings} title="Settings">⚙️ Settings</button>
     </div>
   </nav>
 
@@ -44,6 +56,10 @@
       <AddCard on:home={goHome} on:back={goHome} />
     {:else if activeView === 'admin'}
       <AdminPanel project={selectedProject} on:back={goHome} />
+    {:else if activeView === 'stats'}
+      <Stats on:back={goHome} />
+    {:else if activeView === 'settings'}
+      <Settings on:back={goHome} />
     {/if}
   </main>
 </div>
