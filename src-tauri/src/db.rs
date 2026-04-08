@@ -140,6 +140,51 @@ pub fn delete_project(conn: &Connection, name: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn get_cards_for_project(conn: &Connection, project: &str) -> Result<Vec<Flashcard>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, project, question, answer, tags, interval, ease_factor, last_reviewed, next_due 
+         FROM flashcards
+         WHERE project = ?1
+         ORDER BY id DESC"
+    )?;
+
+    let iter = stmt.query_map(params![project], |row| {
+        let tags_str: String = row.get(4)?;
+        let tags: Vec<String> = serde_json::from_str(&tags_str).unwrap_or_default();
+        Ok(Flashcard {
+            id: row.get(0)?,
+            project: row.get(1)?,
+            question: row.get(2)?,
+            answer: row.get(3)?,
+            tags,
+            interval: row.get(5)?,
+            ease_factor: row.get(6)?,
+            last_reviewed: row.get(7)?,
+            next_due: row.get(8)?,
+        })
+    })?;
+
+    let mut cards = Vec::new();
+    for card in iter {
+        cards.push(card?);
+    }
+    Ok(cards)
+}
+
+pub fn update_card(conn: &Connection, id: i64, question: &str, answer: &str, tags: Vec<String>) -> Result<()> {
+    let tags_json = serde_json::to_string(&tags).unwrap_or_else(|_| "[]".to_string());
+    conn.execute(
+        "UPDATE flashcards SET question = ?1, answer = ?2, tags = ?3 WHERE id = ?4",
+        params![question, answer, tags_json, id],
+    )?;
+    Ok(())
+}
+
+pub fn delete_card(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute("DELETE FROM flashcards WHERE id = ?1", params![id])?;
+    Ok(())
+}
+
 pub fn update_card_sm2(conn: &Connection, id: i64, grade: i64) -> Result<()> {
     // Standard basic SM-2: Grade from 0-5 (we will use 1-4 for our UI: Again = 1, Hard = 2, Good = 3, Easy = 4)
     // Map to 0-5: Again(0), Hard(3), Good(4), Easy(5)

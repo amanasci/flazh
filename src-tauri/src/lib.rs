@@ -16,6 +16,12 @@ fn get_due_cards(state: State<'_, AppState>, project: String) -> Result<Vec<Flas
 }
 
 #[tauri::command]
+fn get_cards_for_project(state: State<'_, AppState>, project: String) -> Result<Vec<Flashcard>, String> {
+    let conn = state.db_conn.lock().unwrap();
+    db::get_cards_for_project(&conn, &project).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn get_projects(state: State<'_, AppState>) -> Result<Vec<String>, String> {
     let conn = state.db_conn.lock().unwrap();
     db::get_projects(&conn).map_err(|e| e.to_string())
@@ -37,6 +43,18 @@ fn delete_project(state: State<'_, AppState>, name: String) -> Result<(), String
 fn grade_card(state: State<'_, AppState>, id: i64, grade: i64) -> Result<(), String> {
     let conn = state.db_conn.lock().unwrap();
     db::update_card_sm2(&conn, id, grade).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn update_card(state: State<'_, AppState>, id: i64, question: String, answer: String, tags: Vec<String>) -> Result<(), String> {
+    let conn = state.db_conn.lock().unwrap();
+    db::update_card(&conn, id, &question, &answer, tags).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn delete_card(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    let conn = state.db_conn.lock().unwrap();
+    db::delete_card(&conn, id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -69,7 +87,17 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_due_cards, get_projects, create_project, delete_project, grade_card, add_card])
+        .invoke_handler(tauri::generate_handler![
+            get_due_cards, 
+            get_cards_for_project,
+            get_projects, 
+            create_project, 
+            delete_project, 
+            grade_card, 
+            update_card,
+            delete_card,
+            add_card
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

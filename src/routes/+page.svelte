@@ -2,6 +2,7 @@
   import Dashboard from '$lib/components/Dashboard.svelte';
   import Review from '$lib/components/Review.svelte';
   import AddCard from '$lib/components/AddCard.svelte';
+  import AdminPanel from '$lib/components/AdminPanel.svelte';
 
   let activeView = 'dashboard';
   let selectedProject = '';
@@ -9,6 +10,11 @@
   function handleStart(event) {
     selectedProject = event.detail.project;
     activeView = 'review';
+  }
+
+  function handleAdmin(event) {
+    selectedProject = event.detail.project;
+    activeView = 'admin';
   }
 
   function goHome() {
@@ -31,11 +37,13 @@
 
   <main class="content">
     {#if activeView === 'dashboard'}
-      <Dashboard on:start={handleStart} />
+      <Dashboard on:start={handleStart} on:admin={handleAdmin} />
     {:else if activeView === 'review'}
-      <Review project={selectedProject} on:home={goHome} />
+      <Review project={selectedProject} on:home={goHome} on:back={goHome} />
     {:else if activeView === 'addCard'}
-      <AddCard on:home={goHome} />
+      <AddCard on:home={goHome} on:back={goHome} />
+    {:else if activeView === 'admin'}
+      <AdminPanel project={selectedProject} on:back={goHome} />
     {/if}
   </main>
 </div>

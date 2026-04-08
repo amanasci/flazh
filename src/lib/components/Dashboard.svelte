@@ -51,6 +51,11 @@
     creating = false;
   }
 
+  function openAdmin(e, project) {
+    e.stopPropagation();
+    dispatch('admin', { project });
+  }
+
   // Delete Project
   function openDeleteModal(e, project) {
     e.stopPropagation(); // Prevent launching review
@@ -86,9 +91,12 @@
     <div class="grid">
       {#each projects as project}
         <div class="project-card" on:click={() => selectProject(project)}>
-          <button class="delete-btn" on:click={(e) => openDeleteModal(e, project)} title="Delete Project">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-          </button>
+          <div class="card-controls">
+            <button class="edit-deck-btn" on:click={(e) => openAdmin(e, project)} title="Manage Deck">⚙️ Manage</button>
+            <button class="delete-btn" on:click={(e) => openDeleteModal(e, project)} title="Delete Project">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          </div>
           
           <h3>{project}</h3>
           <span class="action">Review Due Cards &rarr;</span>
@@ -225,21 +233,43 @@
     transform: translateX(4px);
   }
 
-  .delete-btn {
+  .card-controls {
     position: absolute;
     top: 1rem;
     right: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .project-card:hover .card-controls {
+    opacity: 1;
+  }
+
+  .edit-deck-btn {
+    background: transparent;
+    border: 1px solid var(--card-border);
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 0.4rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .edit-deck-btn:hover {
+    color: white;
+    background: rgba(255,255,255,0.05);
+  }
+
+  .delete-btn {
     background: transparent;
     border: none;
     color: var(--text-dim);
     cursor: pointer;
-    opacity: 0;
-    padding: 0.5rem;
+    padding: 0.4rem;
     border-radius: 8px;
     transition: all 0.2s;
-  }
-  .project-card:hover .delete-btn {
-    opacity: 1;
   }
   .delete-btn:hover {
     color: #ef4444;
